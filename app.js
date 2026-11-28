@@ -307,6 +307,11 @@ const EVENT_GIFTS={
     {name:'きゅん',coin:5},
     {name:'萌',coin:5},
     {name:'萌えキュン♡オムライス',coin:50}
+  ],
+
+  'パフェ':[
+    {name:'ケモずパフェ-アヴィエル',coin:50},
+    {name:'ケモずパフェ-ヨルワール',coin:50}
   ]
 };
 
@@ -347,6 +352,25 @@ function activeSeasonGifts(){
 }
 
 const EVENT_KEYS=Object.keys(EVENT_GIFTS);
+
+// イベントシリーズ分類。
+// 既存イベントはアビコレ、新しく追加するイベントは原則けもパレに分類する。
+const EVENT_CATEGORY_MAP={
+  '弾けるフルーツポップ':'アビコレ',
+  'ストリートジャック':'アビコレ',
+  '真夏のアメリカンダイナー':'アビコレ',
+  '夜空に響く祭囃子':'アビコレ',
+  'チャイナバラエティ':'アビコレ',
+  'ハロウィンナイト':'アビコレ',
+  '恋するメルティカフェ':'アビコレ',
+  'パフェ':'ケモパレ'
+};
+
+function getEventCategory(event){
+  return EVENT_CATEGORY_MAP[event]||'ケモパレ';
+}
+
+const EVENT_CATEGORY_ORDER=['アビコレ','ケモパレ'];
 
 let state={
   tab:'home',
@@ -1918,105 +1942,114 @@ function giftEventGroup(event){
 }
 
 function eventSettingsModal(){
+  const groupedEvents=Object.fromEntries(
+    EVENT_CATEGORY_ORDER.map(category=>[
+      category,
+      EVENT_KEYS.filter(e=>getEventCategory(e)===category)
+    ])
+  );
+
   const rows=
-    EVENT_KEYS.map(
-      e=>`
-        <div class="item">
+    EVENT_CATEGORY_ORDER.map(category=>{
+      const events=groupedEvents[category];
+      if(!events.length)return '';
 
-          <span>
-            <b>${esc(e)}</b>
-            <br>
-            <small class="muted">
-              ${EVENT_GIFTS[e].length}種類
-            </small>
-          </span>
-
-          <button
-            class="${state.eventSettings[e]?'primary':'secondary'}"
-            data-event-toggle="${esc(e)}"
-          >
-            ${state.eventSettings[e]?'ON':'OFF'}
-          </button>
-
-        </div>
-      `
-    ).join('');
+      return `
+        <section class="event-category-section" style="margin-bottom:16px">
+          <h3 style="margin:0 0 8px;padding:8px 10px;border-left:4px solid var(--primary);background:var(--surface);border-radius:6px">
+            ${esc(category)}
+          </h3>
+          <div class="list">
+            ${
+              events.map(e=>`
+                <div class="item">
+                  <span>
+                    <b>${esc(e)}</b>
+                    <br>
+                    <small class="muted">${EVENT_GIFTS[e].length}種類</small>
+                  </span>
+                  <button
+                    class="${state.eventSettings[e]?'primary':'secondary'}"
+                    data-event-toggle="${esc(e)}"
+                  >
+                    ${state.eventSettings[e]?'ON':'OFF'}
+                  </button>
+                </div>
+              `).join('')
+            }
+          </div>
+        </section>
+      `;
+    }).join('');
 
   const detail=
-    EVENT_KEYS.map(
-      e=>`
-        <div class="event-setting-box">
+    EVENT_CATEGORY_ORDER.map(category=>{
+      const events=groupedEvents[category];
+      if(!events.length)return '';
 
-          <div class="section-head">
-            <b>${esc(e)}</b>
-            <span class="pill">
-              ${state.eventSettings[e]?'使用中':'未使用'}
-            </span>
-          </div>
-
+      return `
+        <section class="event-category-detail" style="margin-bottom:20px">
+          <h3 style="margin:0 0 10px;padding:8px 10px;border-left:4px solid var(--primary);background:var(--surface);border-radius:6px">
+            ${esc(category)}
+          </h3>
           ${
-            EVENT_GIFTS[e].map(
-              g=>{
-                const def=
-                  state.gifts.find(
-                    x=>
-                      x.source==='event'&&
-                      x.event_key===e&&
-                      x.name===g.name&&
-                      Number(x.coin)===g.coin
-                  );
+            events.map(e=>`
+              <div class="event-setting-box">
+                <div class="section-head">
+                  <b>${esc(e)}</b>
+                  <span class="pill">
+                    ${state.eventSettings[e]?'使用中':'未使用'}
+                  </span>
+                </div>
 
-                const on=
-                  def
-                    ? state.eventGiftSettings[def.id]!==false
-                    : false;
+                ${
+                  EVENT_GIFTS[e].map(g=>{
+                    const def=
+                      state.gifts.find(
+                        x=>
+                          x.source==='event'&&
+                          x.event_key===e&&
+                          x.name===g.name&&
+                          Number(x.coin)===g.coin
+                      );
 
-                return `
-                  <label class="check-row">
+                    const on=
+                      def
+                        ? state.eventGiftSettings[def.id]!==false
+                        : false;
 
-                    <input
-                      type="checkbox"
-                      data-event-gift="${def?.id||''}"
-                      ${on?'checked':''}
-                      ${state.eventSettings[e]?'':'disabled'}
-                    >
-
-                    <span>
-                      ${g.coin}C ${esc(g.name)}
-                    </span>
-
-                  </label>
-                `;
-              }
-            ).join('')
+                    return `
+                      <label class="check-row">
+                        <input
+                          type="checkbox"
+                          data-event-gift="${def?.id||''}"
+                          ${on?'checked':''}
+                          ${state.eventSettings[e]?'':'disabled'}
+                        >
+                        <span>${g.coin}C ${esc(g.name)}</span>
+                      </label>
+                    `;
+                  }).join('')
+                }
+              </div>
+            `).join('')
           }
-
-        </div>
-      `
-    ).join('');
+        </section>
+      `;
+    }).join('');
 
   const m=modal(`
     <div class="section-head">
-
-      <h2>
-        🎪 イベントギフト設定
-      </h2>
-
-      <button
-        class="iconbtn"
-        id="x"
-      >
-        ×
-      </button>
-
+      <h2>🎪 イベントギフト設定</h2>
+      <button class="iconbtn" id="x">×</button>
     </div>
 
     <p class="muted">
-      イベント全体のON/OFFと、
-      イベント内の個別ギフトを選べます。
+      シリーズごとにイベントを分類しています。
+      イベント全体のON/OFFと、イベント内の個別ギフトを選べます。
     </p>
 
-    <div class="list">
+    <div>
       ${rows}
     </div>
 
@@ -2025,18 +2058,12 @@ function eventSettingsModal(){
     </div>
   `);
 
-  m.querySelector('#x').onclick=
-    ()=>m.remove();
+  m.querySelector('#x').onclick=()=>m.remove();
 
-  m.querySelectorAll(
-    '[data-event-toggle]'
-  ).forEach(
+  m.querySelectorAll('[data-event-toggle]').forEach(
     b=>b.onclick=async()=>{
-      const e=
-        b.dataset.eventToggle;
-
-      const enabled=
-        !state.eventSettings[e];
+      const e=b.dataset.eventToggle;
+      const enabled=!state.eventSettings[e];
 
       const {error}=
         await sb
@@ -2048,10 +2075,7 @@ function eventSettingsModal(){
               enabled,
               updated_at:new Date().toISOString()
             },
-            {
-              onConflict:
-                'user_id,event_key'
-            }
+            {onConflict:'user_id,event_key'}
           );
 
       if(error){
@@ -2063,14 +2087,11 @@ function eventSettingsModal(){
     }
   );
 
-  m.querySelectorAll(
-    '[data-event-gift]'
-  ).forEach(
+  m.querySelectorAll('[data-event-gift]').forEach(
     ch=>ch.onchange=async()=>{
       if(!ch.dataset.eventGift)return;
 
       const enabled=ch.checked;
-
       const {error}=
         await sb
           .from('gift_event_gift_settings')
@@ -2081,23 +2102,17 @@ function eventSettingsModal(){
               enabled,
               updated_at:new Date().toISOString()
             },
-            {
-              onConflict:
-                'user_id,gift_id'
-            }
+            {onConflict:'user_id,gift_id'}
           );
 
       if(error){
         toast(error.message);
       }else{
-        state.eventGiftSettings[
-          ch.dataset.eventGift
-        ]=enabled;
+        state.eventGiftSettings[ch.dataset.eventGift]=enabled;
       }
     }
   );
 }
-
 function eventSettingsModalReplace(old){
   old.remove();
   eventSettingsModal();
