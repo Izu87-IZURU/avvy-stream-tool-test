@@ -1491,7 +1491,7 @@ function addGiftCollectionGoal(){
 }
 
 function giftSeasonGroup(){
-  const gs=state.gifts.filter(g=>g.source==='season');
+  const gs=state.gifts.filter(g=>g.source==='season' && g.name!=='ハロウィンナイト');
   if(!gs.length)return '';
   return `
     <div class="event-group">
