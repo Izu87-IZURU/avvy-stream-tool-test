@@ -1949,57 +1949,70 @@ function eventSettingsModal(activeCategory='アビコレ'){
     e=>getEventCategory(e)===activeCategory
   );
 
-  const rows=events.map(e=>`
-    <div class="item">
-      <span>
-        <b>${esc(e)}</b>
-        <br>
-        <small class="muted">${EVENT_GIFTS[e].length}種類</small>
-      </span>
-      <button
-        class="${state.eventSettings[e]?'primary':'secondary'}"
-        data-event-toggle="${esc(e)}"
-      >
-        ${state.eventSettings[e]?'ON':'OFF'}
-      </button>
-    </div>
-  `).join('');
+  const eventPanels=events.map(e=>{
+    const coinGroups=[...new Set(
+      EVENT_GIFTS[e].map(g=>Number(g.coin))
+    )].sort((a,b)=>a-b);
 
-  const detail=events.map(e=>`
-    <div class="event-setting-box">
-      <div class="section-head">
-        <b>${esc(e)}</b>
-        <span class="pill">${state.eventSettings[e]?'使用中':'未使用'}</span>
-      </div>
-      ${
-        EVENT_GIFTS[e].map(g=>{
-          const def=state.gifts.find(
-            x=>
-              x.source==='event'&&
-              x.event_key===e&&
-              x.name===g.name&&
-              Number(x.coin)===g.coin
-          );
+    const giftRows=coinGroups.map(coin=>{
+      const gifts=EVENT_GIFTS[e].filter(g=>Number(g.coin)===coin);
 
-          const on=def
-            ? state.eventGiftSettings[def.id]!==false
-            : false;
+      return gifts.map((g,index)=>{
+        const def=state.gifts.find(
+          x=>
+            x.source==='event'&&
+            x.event_key===e&&
+            x.name===g.name&&
+            Number(x.coin)===Number(g.coin)
+        );
 
-          return `
-            <label class="check-row">
-              <input
-                type="checkbox"
-                data-event-gift="${def?.id||''}"
-                ${on?'checked':''}
-                ${state.eventSettings[e]?'':'disabled'}
-              >
-              <span>${g.coin}C ${esc(g.name)}</span>
-            </label>
-          `;
-        }).join('')
-      }
-    </div>
-  `).join('');
+        const selected=def
+          ? state.eventGiftSettings[def.id]!==false
+          : false;
+
+        return `
+          <label
+            class="check-row"
+            style="display:flex;align-items:center;gap:8px;padding:7px 10px;margin:0;${index===0?'border-top:1px solid var(--line);':''}"
+          >
+            <span style="width:42px;flex:0 0 42px;font-weight:700;color:var(--muted)">
+              ${index===0?`${coin}C`:''}
+            </span>
+            <input
+              type="checkbox"
+              data-event-gift="${def?.id||''}"
+              ${selected?'checked':''}
+              ${state.eventSettings[e]?'':'disabled'}
+            >
+            <span>${esc(g.name)}</span>
+          </label>
+        `;
+      }).join('');
+    }).join('');
+
+    return `
+      <section class="event-setting-box" style="margin-bottom:12px;padding:12px">
+        <div class="section-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px">
+          <div style="min-width:0;flex:1">
+            <b>${esc(e)}</b>
+            <br>
+            <small class="muted">${EVENT_GIFTS[e].length}種類</small>
+          </div>
+          <button
+            type="button"
+            class="${state.eventSettings[e]?'primary':'secondary'}"
+            data-event-toggle="${esc(e)}"
+            style="flex:0 0 auto;min-width:76px"
+          >
+            ${state.eventSettings[e]?'ON':'OFF'}
+          </button>
+        </div>
+        <div class="event-gift-select-list">
+          ${giftRows}
+        </div>
+      </section>
+    `;
+  }).join('');
 
   const tabs=categories.map(category=>`
     <button
@@ -2018,7 +2031,7 @@ function eventSettingsModal(activeCategory='アビコレ'){
     </div>
 
     <p class="muted">
-      シリーズを選んで、イベント全体のON/OFFや個別ギフトを設定できます。
+      シリーズを選び、イベントのON/OFFと使用するギフトを同じ欄で設定できます。
     </p>
 
     <div class="row" style="display:flex;gap:8px;margin:12px 0 16px">
@@ -2026,8 +2039,7 @@ function eventSettingsModal(activeCategory='アビコレ'){
     </div>
 
     <div class="event-series-panel">
-      <div class="list">${rows}</div>
-      <div style="margin-top:14px">${detail}</div>
+      ${eventPanels||'<p class="muted">このシリーズに登録されているイベントはありません。</p>'}
     </div>
   `);
 
