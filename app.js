@@ -1941,102 +1941,75 @@ function giftEventGroup(event){
   `;
 }
 
-function eventSettingsModal(){
-  const groupedEvents=Object.fromEntries(
-    EVENT_CATEGORY_ORDER.map(category=>[
-      category,
-      EVENT_KEYS.filter(e=>getEventCategory(e)===category)
-    ])
+function eventSettingsModal(activeCategory='アビコレ'){
+  const categories=EVENT_CATEGORY_ORDER;
+  if(!categories.includes(activeCategory))activeCategory='アビコレ';
+
+  const events=EVENT_KEYS.filter(
+    e=>getEventCategory(e)===activeCategory
   );
 
-  const rows=
-    EVENT_CATEGORY_ORDER.map(category=>{
-      const events=groupedEvents[category];
-      if(!events.length)return '';
+  const rows=events.map(e=>`
+    <div class="item">
+      <span>
+        <b>${esc(e)}</b>
+        <br>
+        <small class="muted">${EVENT_GIFTS[e].length}種類</small>
+      </span>
+      <button
+        class="${state.eventSettings[e]?'primary':'secondary'}"
+        data-event-toggle="${esc(e)}"
+      >
+        ${state.eventSettings[e]?'ON':'OFF'}
+      </button>
+    </div>
+  `).join('');
 
-      return `
-        <section class="event-category-section" style="margin-bottom:16px">
-          <h3 style="margin:0 0 8px;padding:8px 10px;border-left:4px solid var(--primary);background:var(--surface);border-radius:6px">
-            ${esc(category)}
-          </h3>
-          <div class="list">
-            ${
-              events.map(e=>`
-                <div class="item">
-                  <span>
-                    <b>${esc(e)}</b>
-                    <br>
-                    <small class="muted">${EVENT_GIFTS[e].length}種類</small>
-                  </span>
-                  <button
-                    class="${state.eventSettings[e]?'primary':'secondary'}"
-                    data-event-toggle="${esc(e)}"
-                  >
-                    ${state.eventSettings[e]?'ON':'OFF'}
-                  </button>
-                </div>
-              `).join('')
-            }
-          </div>
-        </section>
-      `;
-    }).join('');
+  const detail=events.map(e=>`
+    <div class="event-setting-box">
+      <div class="section-head">
+        <b>${esc(e)}</b>
+        <span class="pill">${state.eventSettings[e]?'使用中':'未使用'}</span>
+      </div>
+      ${
+        EVENT_GIFTS[e].map(g=>{
+          const def=state.gifts.find(
+            x=>
+              x.source==='event'&&
+              x.event_key===e&&
+              x.name===g.name&&
+              Number(x.coin)===g.coin
+          );
 
-  const detail=
-    EVENT_CATEGORY_ORDER.map(category=>{
-      const events=groupedEvents[category];
-      if(!events.length)return '';
+          const on=def
+            ? state.eventGiftSettings[def.id]!==false
+            : false;
 
-      return `
-        <section class="event-category-detail" style="margin-bottom:20px">
-          <h3 style="margin:0 0 10px;padding:8px 10px;border-left:4px solid var(--primary);background:var(--surface);border-radius:6px">
-            ${esc(category)}
-          </h3>
-          ${
-            events.map(e=>`
-              <div class="event-setting-box">
-                <div class="section-head">
-                  <b>${esc(e)}</b>
-                  <span class="pill">
-                    ${state.eventSettings[e]?'使用中':'未使用'}
-                  </span>
-                </div>
+          return `
+            <label class="check-row">
+              <input
+                type="checkbox"
+                data-event-gift="${def?.id||''}"
+                ${on?'checked':''}
+                ${state.eventSettings[e]?'':'disabled'}
+              >
+              <span>${g.coin}C ${esc(g.name)}</span>
+            </label>
+          `;
+        }).join('')
+      }
+    </div>
+  `).join('');
 
-                ${
-                  EVENT_GIFTS[e].map(g=>{
-                    const def=
-                      state.gifts.find(
-                        x=>
-                          x.source==='event'&&
-                          x.event_key===e&&
-                          x.name===g.name&&
-                          Number(x.coin)===g.coin
-                      );
-
-                    const on=
-                      def
-                        ? state.eventGiftSettings[def.id]!==false
-                        : false;
-
-                    return `
-                      <label class="check-row">
-                        <input
-                          type="checkbox"
-                          data-event-gift="${def?.id||''}"
-                          ${on?'checked':''}
-                          ${state.eventSettings[e]?'':'disabled'}
-                        >
-                        <span>${g.coin}C ${esc(g.name)}</span>
-                      </label>
-                    `;
-                  }).join('')
-                }
-              </div>
-            `).join('')
-          }
-        </section>
-      `;
-    }).join('');
+  const tabs=categories.map(category=>`
+    <button
+      type="button"
+      class="${category===activeCategory?'primary':'secondary'}"
+      data-series-tab="${esc(category)}"
+      aria-selected="${category===activeCategory?'true':'false'}"
+      style="flex:1;min-width:0"
+    >${esc(category)}</button>
+  `).join('');
 
   const m=modal(`
     <div class="section-head">
@@ -2045,20 +2018,29 @@ function eventSettingsModal(){
     </div>
 
     <p class="muted">
-      シリーズごとにイベントを分類しています。
-      イベント全体のON/OFFと、イベント内の個別ギフトを選べます。
+      シリーズを選んで、イベント全体のON/OFFや個別ギフトを設定できます。
     </p>
 
-    <div>
-      ${rows}
+    <div class="row" style="display:flex;gap:8px;margin:12px 0 16px">
+      ${tabs}
     </div>
 
-    <div style="margin-top:14px">
-      ${detail}
+    <div class="event-series-panel">
+      <div class="list">${rows}</div>
+      <div style="margin-top:14px">${detail}</div>
     </div>
   `);
 
   m.querySelector('#x').onclick=()=>m.remove();
+
+  m.querySelectorAll('[data-series-tab]').forEach(
+    b=>b.onclick=()=>{
+      const nextCategory=b.dataset.seriesTab;
+      if(nextCategory===activeCategory)return;
+      m.remove();
+      eventSettingsModal(nextCategory);
+    }
+  );
 
   m.querySelectorAll('[data-event-toggle]').forEach(
     b=>b.onclick=async()=>{
@@ -2082,7 +2064,7 @@ function eventSettingsModal(){
         toast(error.message);
       }else{
         state.eventSettings[e]=enabled;
-        eventSettingsModalReplace(m);
+        eventSettingsModalReplace(m,activeCategory);
       }
     }
   );
@@ -2113,9 +2095,9 @@ function eventSettingsModal(){
     }
   );
 }
-function eventSettingsModalReplace(old){
+function eventSettingsModalReplace(old,activeCategory='アビコレ'){
   old.remove();
-  eventSettingsModal();
+  eventSettingsModal(activeCategory);
 }
 
 async function editGiftTarget(raw){
