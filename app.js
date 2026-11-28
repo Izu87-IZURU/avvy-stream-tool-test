@@ -1806,7 +1806,7 @@ function giftButtons(gs){
           g=>`
             <div class="gift-card ${Number(state.giftCounts[g.id]||0)>0?'is-achieved':'is-unachieved'}" style="display:flex;flex-direction:column;gap:8px;min-width:0">
               <span class="gift-status">${Number(state.giftCounts[g.id]||0)>0?'達成済み':'未達成'}</span>
-              <strong class="gift-title" title="${esc(giftDisplayName(g))}">${esc(g.source==='season' ? `${giftDisplayName(g)}（${Number(g.coin)}c）` : giftDisplayName(g))}</strong>
+              <strong class="gift-title ${g.source==='season'?'season-gift-title':''}" title="${esc(giftDisplayName(g))}" ${g.source==='season'?'style="display:flex!important;flex-direction:column;align-items:center;justify-content:center;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25!important;gap:2px"':''}>${g.source==='season'?`<span>${esc(giftDisplayName(g))}</span><small style="display:block!important;font-size:.9em!important;font-weight:700;white-space:nowrap!important">（${Number(g.coin)}c）</small>`:esc(giftDisplayName(g))}</strong>
               ${giftImageSrc(g) ? `<img class="gift-card-image" src="${giftImageSrc(g)}" alt="${esc(giftDisplayName(g))}" loading="lazy" onerror="this.style.display='none'">` : ''}
               <div class="gift-count">${Number(state.giftCounts[g.id]||0)}個</div>
               <div class="gift-counter-controls" role="group" aria-label="${esc(giftDisplayName(g))}のカウント操作">
