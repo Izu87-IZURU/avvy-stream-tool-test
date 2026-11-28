@@ -1316,7 +1316,7 @@ function gift(){
         state.eventGiftSettings[g.id]!==false
     );
 
-  const seasonGifts=state.gifts.filter(g=>g.source==='season');
+  const seasonGifts=state.gifts.filter(g=>g.source==='season' && g.name!=='ハロウィンナイト');
 
   const allSelected=[
     ...official,
@@ -1417,7 +1417,7 @@ function saveGiftCollectionGoals(goals){
 }
 function giftCollectionPage(){
   const goals=getGiftCollectionGoals();
-  const enabled=state.gifts.filter(g=>g.source!=='origift');
+  const enabled=state.gifts.filter(g=>g.source!=='origift' && !(g.source==='season' && g.name==='ハロウィンナイト'));
   const mascotNames=[...new Set(enabled.map(g=>g.mascot).filter(Boolean))];
   const rows=goals.map((goal,index)=>{
     let goalGifts=[];
@@ -1491,7 +1491,7 @@ function addGiftCollectionGoal(){
 }
 
 function giftSeasonGroup(){
-  const gs=state.gifts.filter(g=>g.source==='season' && g.name!=='ハロウィンナイト');
+  const gs=state.gifts.filter(g=>g.source==='season');
   if(!gs.length)return '';
   return `
     <div class="event-group">
