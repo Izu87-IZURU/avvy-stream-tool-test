@@ -299,6 +299,14 @@ const EVENT_GIFTS={
     {name:'死神',coin:5},
     {name:'コウモリ',coin:5},
     {name:'ロリポップ',coin:50}
+  ],
+
+  '恋するメルティカフェ':[
+    {name:'コーヒーカップ',coin:5},
+    {name:'ハートの手',coin:5},
+    {name:'きゅん',coin:5},
+    {name:'萌',coin:5},
+    {name:'萌えキュン♡オムライス',coin:50}
   ]
 };
 
